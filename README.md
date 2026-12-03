@@ -99,7 +99,7 @@ Content is in `public/data/`, one file per Element (`element1-business-context.j
   summary: "One line shown on the topic card.",
   passMark: 80,                   // optional, % needed to pass
   resources: [
-    { type: "notes", title: "Key points", body: "Paragraph one.\n\nParagraph two." },
+    { type: "notes", title: "Key points", body: "Heading\n- Term: definition.\n- Another point.\n\nNext heading\n1. First step.\n2. Second step.\nAdvantages: one; two\nDisadvantages: one; two" },
     { type: "link",  title: "BBC Bitesize", url: "https://www.bbc.co.uk/bitesize" },
     { type: "docx",  title: "Workbook", url: "files/element1-business-context-workbook.docx" }
   ],
@@ -130,6 +130,8 @@ Content is in `public/data/`, one file per Element (`element1-business-context.j
   ]
 }
 ```
+
+Notes format: a blank line starts a new section. The first line of a section is its heading if it is short and has no full stop or colon. `- ` lines are bullets, `1. ` lines are numbered steps, and `Term: text` inside a list makes the term bold. A line starting `Advantages:`, `Disadvantages:`, `Benefits:`, `Limitations:` or `Drawbacks:` becomes a green or red box, with items split on `; `.
 
 Rules:
 

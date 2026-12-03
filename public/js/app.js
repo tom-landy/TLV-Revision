@@ -393,10 +393,8 @@
     if (!t.resources || !t.resources.length) html += '<p class="muted">No resources yet.</p>';
     (t.resources || []).forEach(function (r) {
       if (r.type === "notes") {
-        html += '<article class="card notes"><h3>' + esc(r.title || "Notes") + "</h3>" +
-          String(r.body || "").split(/\n\s*\n/).map(function (p) {
-            return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>";
-          }).join("") + "</article>";
+        html += '<article class="card notes" style="--subject:' + esc(s.colour || "#1f4e79") + '"><h3>' + esc(r.title || "Notes") + "</h3>" +
+          renderNotes(r.body) + "</article>";
       } else {
         var label = { video: "Video", pdf: "PDF", link: "Link", docx: "Word" }[r.type] || "Link";
         html += '<a class="card resource" href="' + esc(safeUrl(r.url)) + '" target="_blank" rel="noopener">' +
@@ -709,6 +707,69 @@
 
   function practiceSummary(ps) {
     return ps.marked + " of " + ps.total + " self-marked" + (ps.possible ? " · " + ps.got + "/" + ps.possible + " marks" : "");
+  }
+
+  // Key points notes. Blank line = new section. First line of a section (short, no full stop) = heading.
+  // "- " = bullet, "1. " = numbered step, "Term: text" in a list = bold term,
+  // "Advantages: a; b" / "Disadvantages: a; b" (also Benefits, Limitations, Drawbacks) = green and red boxes.
+  var PC_RE = /^(advantages?|disadvantages?|benefits?|limitations?|drawbacks?)\s*:\s*(.*)$/i;
+  function splitList(text) {
+    var t = String(text).replace(/\.\s*$/, "");
+    var parts = t.indexOf("; ") !== -1 ? t.split(/;\s+/) : (/[.!?]\s/.test(t) ? [t] : t.split(/,\s+(?![^(]*\))/));
+    return parts.map(function (x) { x = x.trim(); return x.charAt(0).toUpperCase() + x.slice(1); }).filter(Boolean);
+  }
+  function termHtml(text) {
+    var m = String(text).match(/^([^:]{1,48}):\s+(.+)$/);
+    if (m && m[1].split(" ").length <= 7 && !/[.!?]/.test(m[1]) && m[1].split("(").length === m[1].split(")").length) return "<strong>" + esc(m[1]) + ":</strong> " + esc(m[2]);
+    return esc(text);
+  }
+  function renderNotes(body) {
+    return String(body || "").split(/\n\s*\n/).map(function (block) {
+      var lines = block.split("\n").filter(function (l) { return l.trim(); });
+      var out = "", list = [], listTag = "ul", pcs = [];
+      function flushList() {
+        if (list.length) out += "<" + listTag + ">" + list.map(function (li) { return "<li>" + li + "</li>"; }).join("") + "</" + listTag + ">";
+        list = [];
+      }
+      function flushPcs() {
+        if (!pcs.length) return;
+        out += '<div class="pc">' + pcs.map(function (pc) {
+          var good = /^(advantage|benefit)/i.test(pc.label);
+          var items = splitList(pc.text);
+          return '<div class="pc-box ' + (good ? "pro" : "con") + '"><div class="pc-label">' + esc(pc.label.charAt(0).toUpperCase() + pc.label.slice(1)) + "</div>" +
+            (items.length > 1 ? "<ul>" + items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" : "<p>" + esc(items[0] || "") + "</p>") + "</div>";
+        }).join("") + "</div>";
+        pcs = [];
+      }
+      lines.forEach(function (line, i) {
+        var pc = line.replace(/^\s*-\s+/, "").match(PC_RE);
+        if (pc) { flushList(); pcs.push({ label: pc[1], text: pc[2] }); return; }
+        var bullet = line.match(/^\s*-\s+(.*)$/), num = line.match(/^\s*\d+[.)]\s+(.*)$/);
+        if (bullet || num) {
+          flushPcs();
+          var tag = bullet ? "ul" : "ol";
+          if (list.length && tag !== listTag) flushList();
+          listTag = tag;
+          list.push(termHtml((bullet || num)[1]));
+          return;
+        }
+        flushList(); flushPcs();
+        if (i === 0 && lines.length > 1 && line.length < 75 && !/[.!:]$/.test(line.trim()) && line.indexOf(": ") === -1) {
+          out += "<h4>" + esc(line.trim()) + "</h4>";
+          return;
+        }
+        if (i === 0 && lines.length === 1) {
+          var head = line.match(/^([^:]{1,48}):\s*(.*)$/);
+          if (head && head[1].split(" ").length <= 7 && !/[.!?]/.test(head[1])) {
+            out += "<h4>" + esc(head[1]) + "</h4><p>" + esc(head[2].charAt(0).toUpperCase() + head[2].slice(1)) + "</p>";
+            return;
+          }
+        }
+        out += "<p>" + termHtml(line) + "</p>";
+      });
+      flushList(); flushPcs();
+      return '<section class="kp">' + out + "</section>";
+    }).join("");
   }
 
   // Mark schemes: blank line = new paragraph, lines starting "- " = bullet list.
