@@ -63,7 +63,7 @@
   var memoryState = null;
 
   function emptyState() {
-    return { version: 1, student: { name: "" }, attempts: [], certificates: {}, practice: {}, tests: [], missed: {}, cards: {} };
+    return { version: 1, student: { name: "" }, attempts: [], certificates: {}, practice: {}, tests: [], missed: {}, cards: {}, sorts: {} };
   }
 
   function loadState() {
@@ -119,6 +119,12 @@
       Object.keys(s.cards).forEach(function (k) {
         var c = s.cards[k];
         if (c && typeof c.known === "number" && typeof c.total === "number") out.cards[k] = { known: c.known, total: c.total, date: c.date };
+      });
+    }
+    if (s.sorts && typeof s.sorts === "object") {
+      Object.keys(s.sorts).forEach(function (k) {
+        var g = s.sorts[k];
+        if (g && typeof g.best === "number" && typeof g.total === "number") out.sorts[k] = { best: g.best, last: typeof g.last === "number" ? g.last : g.best, total: g.total, plays: g.plays || 1, date: g.date };
       });
     }
     return out;
@@ -419,6 +425,12 @@
         (cardInfo ? " · last time you knew " + cardInfo.known + " first time" : "") + "</p>" +
         '<a class="btn" href="#/cards/' + encodeURIComponent(t.id) + '">Study flashcards</a>';
     }
+    (t.sorts || []).forEach(function (g) {
+      var gs = state.sorts[t.id + "/" + g.id];
+      html += '<h2 class="panel-h">Timed game</h2><p class="small"><strong>' + esc(g.title) + "</strong> " + g.cards.length + " cards, " + (g.seconds || 30) + " seconds each" +
+        (gs ? " · best " + gs.best + "/" + gs.total : "") + "</p>" +
+        '<a class="btn" href="#/sort/' + encodeURIComponent(t.id) + "/" + encodeURIComponent(g.id) + '">Play</a>';
+    });
     if ((t.practice || []).length) {
       html += '<p class="small muted panel-note">Then try the <a href="#practice" id="toPractice">written exam questions</a> below.</p>';
     }
@@ -1455,6 +1467,134 @@
     start();
   }
 
+  // ---------- Timed card sort (e.g. Policy or Procedure?) ----------
+  // Each card has a countdown. Picking an option moves straight on; nothing is marked until the end.
+  // Running out of time counts as wrong.
+  function viewSort(topicId, gameId) {
+    var entry = topicIndex[topicId];
+    var g = entry && (entry.topic.sorts || []).filter(function (x) { return x.id === gameId; })[0];
+    if (!g) return viewNotFound();
+    var t = entry.topic, s = entry.subject;
+    var key = t.id + "/" + g.id, secs = g.seconds || 30;
+    var colour = esc(s.colour || "#1f4e79");
+    var head = '<nav class="crumbs"><a href="#/topic/' + encodeURIComponent(t.id) + '">' + esc(t.title) + "</a> › " + esc(g.title) + "</nav>";
+    setTitle(g.title);
+    markNav("home");
+    var deck, idx, answers, timer = null, deadline = 0, locked = false, playing = false;
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    function intro() {
+      playing = false;
+      var gs = loadState().sorts[key];
+      app.innerHTML = head + '<section class="card sort-intro" style="--subject:' + colour + '">' +
+        "<h1>" + esc(g.title) + "</h1><p>" + esc(g.intro || "") + "</p>" +
+        "<ul><li>" + g.cards.length + " cards, " + secs + " seconds each.</li>" +
+        "<li>Pick " + g.options.map(function (o) { return "<strong>" + esc(o) + "</strong>"; }).join(" or ") + ". You can't go back.</li>" +
+        "<li>If the time runs out, the card counts as wrong.</li>" +
+        "<li>You see your score and the reasons at the end.</li></ul>" +
+        '<p class="small muted">Keys: ' + g.options.map(function (o, i) { return (i + 1) + " = " + esc(o); }).join(", ") + "</p>" +
+        (gs ? '<p class="small">Your best: ' + gs.best + "/" + gs.total + " · last time: " + gs.last + "/" + gs.total + "</p>" : "") +
+        '<button class="btn primary" id="go">Start</button></section>';
+      document.getElementById("go").addEventListener("click", start);
+    }
+
+    function start() {
+      deck = shuffle(g.cards);
+      idx = 0; answers = []; playing = true;
+      show();
+    }
+
+    function show() {
+      stop(); locked = false;
+      var c = deck[idx];
+      app.innerHTML = head + '<section class="sort-game" style="--subject:' + colour + '">' +
+        '<div class="quiz-top"><span>Card ' + (idx + 1) + " of " + deck.length + "</span>" +
+        '<span class="sort-clock" id="clock" aria-live="off">' + secs + "s</span></div>" +
+        '<div class="sort-timer" aria-hidden="true"><span id="bar"></span></div>' +
+        '<div class="card sort-card"><p>' + esc(c[0]) + "</p></div>" +
+        '<div class="sort-choices">' + g.options.map(function (o, i) {
+          return '<button class="option sort-btn" data-i="' + i + '"><span class="key">' + (i + 1) + "</span>" + esc(o) + "</button>";
+        }).join("") + "</div></section>";
+      app.querySelectorAll(".sort-btn").forEach(function (b) {
+        b.addEventListener("click", function () { pick(+b.getAttribute("data-i")); });
+      });
+      deadline = Date.now() + secs * 1000;
+      tick();
+      timer = setInterval(tick, 100);
+    }
+
+    function tick() {
+      var left = Math.max(0, deadline - Date.now());
+      var bar = document.getElementById("bar"), clock = document.getElementById("clock");
+      if (!bar) return stop();
+      bar.style.width = (left / (secs * 1000) * 100) + "%";
+      clock.textContent = Math.ceil(left / 1000) + "s";
+      var low = left <= 5000;
+      bar.parentNode.classList.toggle("is-low", low);
+      clock.classList.toggle("is-low", low);
+      if (left <= 0 && !locked) pick(null);
+    }
+
+    function pick(i) {
+      if (locked || !playing) return;
+      locked = true; stop();
+      answers.push({ card: deck[idx], choice: i, time: Math.round(secs - Math.max(0, deadline - Date.now()) / 1000) });
+      var btn = i === null ? null : app.querySelector('.sort-btn[data-i="' + i + '"]');
+      if (btn) btn.classList.add("selected");
+      app.querySelectorAll(".sort-btn").forEach(function (b) { b.disabled = true; });
+      setTimeout(function () {
+        if (!playing) return;
+        idx++;
+        if (idx < deck.length) show(); else finish();
+      }, i === null ? 600 : 250);
+    }
+
+    function finish() {
+      playing = false;
+      var total = answers.length;
+      var score = answers.filter(function (a) { return a.choice === a.card[1]; }).length;
+      var timeouts = answers.filter(function (a) { return a.choice === null; }).length;
+      var pct = Math.round(score / total * 100);
+      var st = loadState();
+      var prev = st.sorts[key];
+      var best = prev ? Math.max(prev.best, score) : score;
+      st.sorts[key] = { best: best, last: score, total: total, plays: (prev ? prev.plays : 0) + 1, date: new Date().toISOString() };
+      saveState(st);
+      track("/sort-finished/" + key + "/" + pct, g.title, true);
+      var good = pct >= 80;
+      app.innerHTML = head + '<section class="card result ' + (good ? "is-pass" : "is-fail") + '" style="--subject:' + colour + '">' +
+        "<h1>" + esc(g.title) + '</h1><p class="big">' + score + " / " + total + "</p>" +
+        "<p>" + pct + "%" + (timeouts ? " · ran out of time on " + timeouts : "") +
+        (prev && score > prev.best ? " · new best" : best > score ? " · your best is " + best : "") + "</p>" +
+        progressBar(pct, 80) +
+        '<p class="muted">' + (pct === 100 ? "Every card right." : good ? "Strong. Read the reasons for the ones you missed." : "Read the reasons below, then play again.") + "</p>" +
+        '<div class="actions"><button class="btn primary" id="again">Play again</button>' +
+        '<a class="btn" href="#/topic/' + encodeURIComponent(t.id) + '">Back to ' + esc(t.id) + "</a></div></section>" +
+        '<section class="review-list"><h2>Your answers</h2>' + answers.map(function (a, n) {
+          var right = a.choice === a.card[1];
+          return '<div class="card review ' + (right ? "is-right" : "is-wrong") + '">' +
+            '<div class="review-head"><span class="review-mark" aria-hidden="true">' + (right ? "✓" : "✗") + "</span>" +
+            '<p class="question"><span class="sr-only">' + (right ? "Correct. " : "Incorrect. ") + "</span>" + (n + 1) + ". " + esc(a.card[0]) + "</p></div>" +
+            "<p>" + (a.choice === null ? "<strong>Time ran out.</strong> " : "You said <strong>" + esc(g.options[a.choice]) + "</strong>. ") +
+            (right ? "" : "Answer: <strong>" + esc(g.options[a.card[1]]) + "</strong>.") + "</p>" +
+            '<p class="muted">' + esc(a.card[2] || "") + "</p></div>";
+        }).join("") + "</section>";
+      renderWho();
+      window.scrollTo(0, 0);
+      document.getElementById("again").addEventListener("click", start);
+    }
+
+    function onKey(e) {
+      if (!playing || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= g.options.length) { e.preventDefault(); pick(n - 1); }
+    }
+    document.addEventListener("keydown", onKey);
+    cleanup = function () { playing = false; stop(); document.removeEventListener("keydown", onKey); };
+    intro();
+  }
+
   function viewProgress() {
     setTitle("My progress");
     markNav("progress");
@@ -1589,6 +1729,7 @@
       incoming.tests.forEach(function (x) { if (!seenTests[x.subjectId + x.date]) st.tests.push(x); });
       Object.keys(incoming.missed).forEach(function (k) { if (!(k in st.missed)) st.missed[k] = incoming.missed[k]; });
       Object.keys(incoming.cards).forEach(function (k) { if (!st.cards[k]) st.cards[k] = incoming.cards[k]; });
+      Object.keys(incoming.sorts).forEach(function (k) { if (!st.sorts[k] || incoming.sorts[k].best > st.sorts[k].best) st.sorts[k] = incoming.sorts[k]; });
       Object.keys(incoming.practice).forEach(function (k) {
         var mine = st.practice[k], inc = incoming.practice[k];
         if (!mine || (!mine.text && inc.text) || (mine.mark === null && inc.mark !== null)) st.practice[k] = inc;
@@ -1732,7 +1873,7 @@
     var page = parts[0] || "";
 
     if (page === "toggle-goatcounter") page = ""; // GoatCounter's own "don't count me" switch
-    var known = { "": 1, topic: 1, quiz: 1, test: 1, cards: 1, mistakes: 1, progress: 1, certificate: 1, podcasts: 1 };
+    var known = { "": 1, topic: 1, quiz: 1, test: 1, cards: 1, mistakes: 1, progress: 1, certificate: 1, podcasts: 1, sort: 1 };
     var trackPath = known[page] ? "/" + parts.filter(function (x) { return x; }).join("/") : "/not-found";
 
     if (page === "") viewHome();
@@ -1743,6 +1884,7 @@
     else if (page === "mistakes") viewMistakes();
     else if (page === "progress") viewProgress();
     else if (page === "podcasts") viewPodcasts();
+    else if (page === "sort") viewSort(parts[1], parts[2]);
     else if (page === "certificate" && parts[1] === "subject") viewSubjectCertificate(parts[2]);
     else if (page === "certificate") viewCertificate(parts[1]);
     else viewNotFound();

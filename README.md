@@ -131,6 +131,8 @@ Content is in `public/data/`, one file per Element (`element1-business-context.j
 }
 ```
 
+Timed card sort games: add `sorts: [{ id, title, intro, options: ["Policy", "Procedure"], seconds: 30, cards: [[text, correctOptionIndex, why], ...] }]` to a topic. A "Timed game" button then appears on that topic page and the game lives at `#/sort/<topic>/<id>`. Cards are shuffled, each has its own countdown, running out of time counts as wrong, and answers and reasons show only at the end. Best and last scores are saved with the rest of the student's progress. Topic 5.1 has "Policy or Procedure?" (18 cards from the Element 5 Lesson 1A card sort).
+
 Notes format: a blank line starts a new section. The first line of a section is its heading if it is short and has no full stop or colon. `- ` lines are bullets, `1. ` lines are numbered steps, and `Term: text` inside a list makes the term bold. A line starting `Advantages:`, `Disadvantages:`, `Benefits:`, `Limitations:` or `Drawbacks:` becomes a green or red box, with items split on `; `.
 
 Rules:
