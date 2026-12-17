@@ -16,6 +16,7 @@
           {
             id: "scenarios",
             title: "Policy, Procedure or Both?",
+            heading: "Policy or Procedure?",
             intro: "Read the scenario. Does the organisation need a policy (what it commits to), a procedure (how a task is done), or both?",
             options: ["Policy", "Procedure", "Both"],
             seconds: 60,

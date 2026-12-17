@@ -396,7 +396,14 @@
       '<header class="page-head" style="--subject:' + esc(s.colour || "#1f4e79") + '">' +
       "<h1>" + esc(t.title) + "</h1>" +
       '<p class="muted">' + esc(t.summary || "") + "</p></header>" +
-      '<div class="two-col"><section><h2>Resources</h2><div id="podcast"></div>';
+      '<div class="two-col"><section>' + (t.sorts || []).map(function (g) {
+        var gs = state.sorts[t.id + "/" + g.id];
+        return '<a class="card game-callout" href="#/sort/' + encodeURIComponent(t.id) + "/" + encodeURIComponent(g.id) + '" style="--subject:' + esc(s.colour || "#1f4e79") + '">' +
+          '<span class="game-tag">Game</span><span class="game-title">' + esc(g.heading || g.title) + "</span>" +
+          '<span class="game-blurb">' + g.cards.length + " scenarios · " + (g.seconds || 30) + " seconds each" + (g.reason ? " · write your reason" : "") +
+          (g.stretch ? " · stretch task at the end" : "") + (gs ? " · your best " + gs.best + "/" + gs.total : "") + "</span>" +
+          '<span class="btn primary game-play">Play</span></a>';
+      }).join("") + '<h2>Resources</h2><div id="podcast"></div>';
 
     if (!t.resources || !t.resources.length) html += '<p class="muted">No resources yet.</p>';
     (t.resources || []).forEach(function (r) {
@@ -427,13 +434,6 @@
         (cardInfo ? " · last time you knew " + cardInfo.known + " first time" : "") + "</p>" +
         '<a class="btn" href="#/cards/' + encodeURIComponent(t.id) + '">Study flashcards</a>';
     }
-    if ((t.sorts || []).length) html += '<h2 class="panel-h">Timed game' + (t.sorts.length > 1 ? "s" : "") + "</h2>";
-    (t.sorts || []).forEach(function (g) {
-      var gs = state.sorts[t.id + "/" + g.id];
-      html += '<p class="small sort-link"><strong>' + esc(g.title) + "</strong><br>" + g.cards.length + " cards, " + (g.seconds || 30) + " seconds each" +
-        (gs ? " · best " + gs.best + "/" + gs.total : "") + "</p>" +
-        '<a class="btn" href="#/sort/' + encodeURIComponent(t.id) + "/" + encodeURIComponent(g.id) + '">Play</a>';
-    });
     if ((t.practice || []).length) {
       html += '<p class="small muted panel-note">Then try the <a href="#practice" id="toPractice">written exam questions</a> below.</p>';
     }
