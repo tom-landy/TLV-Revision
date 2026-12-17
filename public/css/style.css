@@ -509,3 +509,6 @@ tr:last-child td { border-bottom: 0; }
 }
 @media (prefers-color-scheme: dark) { .game-tag { color: color-mix(in srgb, var(--subject) 45%, #ffffff); } }
 @media print { .game-callout { display: none !important; } }
+.game-callout.in-panel { grid-template-columns: 1fr; grid-template-areas: "tag" "title" "blurb" "play"; margin: 18px 0 4px; padding: 14px 16px; border-radius: 10px; }
+.game-callout.in-panel .game-title { font-size: 1.3rem; }
+.game-callout.in-panel .game-play { margin-top: 10px; justify-self: start; }
