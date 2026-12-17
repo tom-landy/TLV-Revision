@@ -45,7 +45,9 @@
             title: "Policy, Procedure or Both?",
             intro: "Read the scenario. Does the organisation need a policy (what it commits to), a procedure (how a task is done), or both?",
             options: ["Policy", "Procedure", "Both"],
-            seconds: 30,
+            seconds: 60,
+            reason: "Your reason: which purpose does it serve (consistent workflows, equality, formalisation or legal compliance), and one feature it should include?",
+            stretch: "Choose one scenario and draft the first three lines of the actual policy or procedure, in professional language. Write the document itself, not a description of it.",
             cards: [
               ["A restaurant chain receives its first disability discrimination complaint.", 1, "A complaints or grievance procedure for responding to it, plus a check of the equality and diversity policy. Purpose: legal compliance (Equality Act 2010) and equality. Include a set time to respond and a named person who investigates. A complaint usually needs a procedure: how to respond."],
               ["A sole trader takes on their first member of staff.", 2, "A health and safety policy, plus basic procedures such as accident reporting. Purpose: legal compliance (Health and Safety at Work Act 1974). A written H&S policy is legally required from five employees, but good practice from the first. Include who is responsible for health and safety and how accidents are reported."],

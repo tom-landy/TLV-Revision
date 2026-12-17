@@ -125,6 +125,8 @@
       Object.keys(s.sorts).forEach(function (k) {
         var g = s.sorts[k];
         if (g && typeof g.best === "number" && typeof g.total === "number") out.sorts[k] = { best: g.best, last: typeof g.last === "number" ? g.last : g.best, total: g.total, plays: g.plays || 1, date: g.date };
+        var d = g.draft;
+        if (d && typeof d === "object" && typeof d.text === "string") out.sorts[k].draft = { i: typeof d.i === "number" ? d.i : null, text: d.text.slice(0, 4000) };
       });
     }
     return out;
@@ -1469,8 +1471,9 @@
   }
 
   // ---------- Timed card sort (e.g. Policy or Procedure?) ----------
-  // Each card has a countdown. Picking an option moves straight on; nothing is marked until the end.
-  // Running out of time counts as wrong.
+  // Each card has a countdown. Nothing is marked until the end. Running out of time with no choice counts as wrong.
+  // Plain games move on as soon as an option is picked. Games with `reason: true` also ask for a written reason
+  // and move on with a Next button. Games with `stretch` end with an untimed written task on one card of the student's choice.
   function viewSort(topicId, gameId) {
     var entry = topicIndex[topicId];
     var g = entry && (entry.topic.sorts || []).filter(function (x) { return x.id === gameId; })[0];
@@ -1478,10 +1481,10 @@
     var t = entry.topic, s = entry.subject;
     var key = t.id + "/" + g.id, secs = g.seconds || 30;
     var colour = esc(s.colour || "#1f4e79");
-    var head = '<nav class="crumbs"><a href="#/topic/' + encodeURIComponent(t.id) + '">' + esc(t.title) + "</a> › " + esc(g.title) + "</nav>";
+    var head = '<nav class="crumbs no-print"><a href="#/topic/' + encodeURIComponent(t.id) + '">' + esc(t.title) + "</a> › " + esc(g.title) + "</nav>";
     setTitle(g.title);
     markNav("home");
-    var deck, idx, answers, timer = null, deadline = 0, locked = false, playing = false;
+    var deck, idx, answers, timer = null, deadline = 0, locked = false, playing = false, choice = null;
 
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
@@ -1491,10 +1494,12 @@
       app.innerHTML = head + '<section class="card sort-intro" style="--subject:' + colour + '">' +
         "<h1>" + esc(g.title) + "</h1><p>" + esc(g.intro || "") + "</p>" +
         "<ul><li>" + g.cards.length + " cards, " + secs + " seconds each.</li>" +
-        "<li>Pick " + g.options.map(function (o) { return "<strong>" + esc(o) + "</strong>"; }).join(" or ") + ". You can't go back.</li>" +
-        "<li>If the time runs out, the card counts as wrong.</li>" +
-        "<li>You see your score and the reasons at the end.</li></ul>" +
-        '<p class="small muted">Keys: ' + g.options.map(function (o, i) { return (i + 1) + " = " + esc(o); }).join(", ") + "</p>" +
+        "<li>Pick " + g.options.map(function (o) { return "<strong>" + esc(o) + "</strong>"; }).join(", ").replace(/, ([^,]*)$/, " or $1") +
+        (g.reason ? " and write your reason, then press Next." : ".") + " You can't go back.</li>" +
+        "<li>If the time runs out, " + (g.reason ? "whatever you have chosen and written is kept. No choice counts as wrong." : "the card counts as wrong.") + "</li>" +
+        "<li>You see your score and the model answers at the end." + (g.stretch ? " Then there is an untimed stretch task." : "") + "</li></ul>" +
+        '<p class="small muted">Keys: ' + g.options.map(function (o, i) { return (i + 1) + " = " + esc(o); }).join(", ") +
+        (g.reason ? " (when you're not typing)" : "") + "</p>" +
         (gs ? '<p class="small">Your best: ' + gs.best + "/" + gs.total + " · last time: " + gs.last + "/" + gs.total + "</p>" : "") +
         '<button class="btn primary" id="go">Start</button></section>';
       document.getElementById("go").addEventListener("click", start);
@@ -1507,8 +1512,8 @@
     }
 
     function show() {
-      stop(); locked = false;
-      var c = deck[idx];
+      stop(); locked = false; choice = null;
+      var c = deck[idx], last = idx === deck.length - 1;
       app.innerHTML = head + '<section class="sort-game" style="--subject:' + colour + '">' +
         '<div class="quiz-top"><span>Card ' + (idx + 1) + " of " + deck.length + "</span>" +
         '<span class="sort-clock" id="clock" aria-live="off">' + secs + "s</span></div>" +
@@ -1516,10 +1521,15 @@
         '<div class="card sort-card"><p>' + esc(c[0]) + "</p></div>" +
         '<div class="sort-choices' + (g.options.length > 2 ? " is-many" : "") + '" style="--n:' + g.options.length + '">' + g.options.map(function (o, i) {
           return '<button class="option sort-btn" data-i="' + i + '"><span class="key">' + (i + 1) + "</span>" + esc(o) + "</button>";
-        }).join("") + "</div></section>";
+        }).join("") + "</div>" +
+        (g.reason ? '<label class="sort-why"><span>' + esc(g.reason === true ? "Your reason" : g.reason) + "</span>" +
+          '<textarea id="why" rows="3" placeholder="Write your reason here."></textarea></label>' +
+          '<div class="sort-next"><button class="btn primary" id="next" disabled>' + (last ? "Finish" : "Next") + "</button></div>" : "") +
+        "</section>";
       app.querySelectorAll(".sort-btn").forEach(function (b) {
         b.addEventListener("click", function () { pick(+b.getAttribute("data-i")); });
       });
+      if (g.reason) document.getElementById("next").addEventListener("click", function () { commit(false); });
       deadline = Date.now() + secs * 1000;
       tick();
       timer = setInterval(tick, 100);
@@ -1534,21 +1544,28 @@
       var low = left <= 5000;
       bar.parentNode.classList.toggle("is-low", low);
       clock.classList.toggle("is-low", low);
-      if (left <= 0 && !locked) pick(null);
+      if (left <= 0 && !locked) commit(true);
     }
 
     function pick(i) {
       if (locked || !playing) return;
+      choice = i;
+      app.querySelectorAll(".sort-btn").forEach(function (b) { b.classList.toggle("selected", +b.getAttribute("data-i") === i); });
+      if (g.reason) { document.getElementById("next").disabled = false; return; }
+      commit(false);
+    }
+
+    function commit(timedOut) {
+      if (locked || !playing) return;
       locked = true; stop();
-      answers.push({ card: deck[idx], choice: i, time: Math.round(secs - Math.max(0, deadline - Date.now()) / 1000) });
-      var btn = i === null ? null : app.querySelector('.sort-btn[data-i="' + i + '"]');
-      if (btn) btn.classList.add("selected");
-      app.querySelectorAll(".sort-btn").forEach(function (b) { b.disabled = true; });
+      var why = document.getElementById("why");
+      answers.push({ card: deck[idx], choice: choice, why: why ? why.value.trim() : "", timedOut: timedOut });
+      app.querySelectorAll(".sort-btn, #next, #why").forEach(function (b) { b.disabled = true; });
       setTimeout(function () {
         if (!playing) return;
         idx++;
         if (idx < deck.length) show(); else finish();
-      }, i === null ? 600 : 250);
+      }, timedOut ? 600 : 250);
     }
 
     function finish() {
@@ -1560,17 +1577,19 @@
       var st = loadState();
       var prev = st.sorts[key];
       var best = prev ? Math.max(prev.best, score) : score;
-      st.sorts[key] = { best: best, last: score, total: total, plays: (prev ? prev.plays : 0) + 1, date: new Date().toISOString() };
+      st.sorts[key] = { best: best, last: score, total: total, plays: (prev ? prev.plays : 0) + 1, date: new Date().toISOString(), draft: prev && prev.draft };
       saveState(st);
       track("/sort-finished/" + key + "/" + pct, g.title, true);
       var good = pct >= 80;
-      app.innerHTML = head + '<section class="card result ' + (good ? "is-pass" : "is-fail") + '" style="--subject:' + colour + '">' +
+      var html = head + '<section class="card result ' + (good ? "is-pass" : "is-fail") + '" style="--subject:' + colour + '">' +
         "<h1>" + esc(g.title) + '</h1><p class="big">' + score + " / " + total + "</p>" +
         "<p>" + pct + "%" + (timeouts ? " · ran out of time on " + timeouts : "") +
         (prev && score > prev.best ? " · new best" : best > score ? " · your best is " + best : "") + "</p>" +
         progressBar(pct, 80) +
-        '<p class="muted">' + (pct === 100 ? "Every card right." : good ? "Strong. Read the reasons for the ones you missed." : "Read the reasons below, then play again.") + "</p>" +
-        '<div class="actions"><button class="btn primary" id="again">Play again</button>' +
+        '<p class="muted">' + (pct === 100 ? "Every card right." : good ? "Strong. Read the model answers for the ones you missed." : "Read the model answers below, then play again.") +
+        (g.stretch ? ' Then try the <a href="#stretch" id="toStretch">stretch task</a>.' : "") + "</p>" +
+        '<div class="actions no-print"><button class="btn primary" id="again">Play again</button>' +
+        (g.reason || g.stretch ? '<button class="btn" id="printSort">Print my answers</button>' : "") +
         '<a class="btn" href="#/topic/' + encodeURIComponent(t.id) + '">Back to ' + esc(t.id) + "</a></div></section>" +
         '<section class="review-list"><h2>Your answers</h2>' + answers.map(function (a, n) {
           var right = a.choice === a.card[1];
@@ -1579,15 +1598,55 @@
             '<p class="question"><span class="sr-only">' + (right ? "Correct. " : "Incorrect. ") + "</span>" + (n + 1) + ". " + esc(a.card[0]) + "</p></div>" +
             "<p>" + (a.choice === null ? "<strong>Time ran out.</strong> " : "You said <strong>" + esc(g.options[a.choice]) + "</strong>. ") +
             (right ? "" : "Answer: <strong>" + esc(g.options[a.card[1]]) + "</strong>.") + "</p>" +
-            '<p class="muted">' + esc(a.card[2] || "") + "</p></div>";
+            (g.reason ? '<p class="sort-yours"><span class="label">Your reason</span>' + (a.why ? esc(a.why) : '<em class="muted">Nothing written.</em>') + "</p>" : "") +
+            (g.reason ? '<p class="sort-model"><span class="label">Model answer</span>' + esc(a.card[2] || "") + "</p>" : '<p class="muted">' + esc(a.card[2] || "") + "</p>") +
+            "</div>";
         }).join("") + "</section>";
+      if (g.stretch) html += stretchHtml(st.sorts[key].draft);
+      app.innerHTML = html;
       renderWho();
       window.scrollTo(0, 0);
       document.getElementById("again").addEventListener("click", start);
+      var pr = document.getElementById("printSort");
+      if (pr) pr.addEventListener("click", function () { window.print(); });
+      if (g.stretch) bindStretch();
+    }
+
+    // Untimed stretch task: choose any card from the full list and write.
+    function stretchHtml(draft) {
+      draft = draft || {};
+      return '<section class="card sort-stretch" id="stretch" style="--subject:' + colour + '"><h2>Stretch task</h2>' +
+        "<p>" + esc(g.stretch) + "</p><p class=\"small muted no-print\">No time limit. Your draft is saved in this browser.</p>" +
+        '<fieldset class="no-print"><legend>Choose one</legend>' + g.cards.map(function (c, i) {
+          return '<label class="sort-pick"><input type="radio" name="stretchPick" value="' + i + '"' + (draft.i === i ? " checked" : "") + "> " +
+            "<span>" + esc(c[0]) + ' <span class="badge">' + esc(g.options[c[1]]) + "</span></span></label>";
+        }).join("") + "</fieldset>" +
+        '<p class="print-only" id="stretchChosen">' + (typeof draft.i === "number" && g.cards[draft.i] ? esc(g.cards[draft.i][0]) : "") + "</p>" +
+        '<label class="sort-why"><span>Your first three lines</span>' +
+        '<textarea id="stretchText" rows="6" placeholder="Write the opening of the document itself, as it would appear, not a description of it.">' + esc(draft.text || "") + "</textarea></label>" +
+        '<div class="print-only sort-print-text" id="stretchPrint">' + esc(draft.text || "") + "</div></section>";
+    }
+
+    function bindStretch() {
+      var box = document.getElementById("stretchText"), chosen = document.getElementById("stretchChosen");
+      function save() {
+        var sel = app.querySelector('input[name="stretchPick"]:checked');
+        var st = loadState(), rec = st.sorts[key];
+        if (!rec) return;
+        rec.draft = { i: sel ? +sel.value : null, text: box.value.slice(0, 4000) };
+        chosen.textContent = sel ? g.cards[+sel.value][0] : "";
+        document.getElementById("stretchPrint").textContent = box.value;
+        saveState(st);
+      }
+      box.addEventListener("input", save);
+      app.querySelectorAll('input[name="stretchPick"]').forEach(function (r) { r.addEventListener("change", function () { save(); box.focus(); }); });
+      document.getElementById("toStretch").addEventListener("click", function (e) {
+        e.preventDefault(); document.getElementById("stretch").scrollIntoView({ behavior: "smooth" });
+      });
     }
 
     function onKey(e) {
-      if (!playing || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+      if (!playing || locked || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
       var n = parseInt(e.key, 10);
       if (n >= 1 && n <= g.options.length) { e.preventDefault(); pick(n - 1); }
     }

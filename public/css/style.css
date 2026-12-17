@@ -466,3 +466,30 @@ tr:last-child td { border-bottom: 0; }
   .sort-choices.is-many { grid-template-columns: 1fr; gap: 8px; }
   .sort-choices.is-many .sort-btn { padding: 12px; }
 }
+.sort-why { display: block; margin-top: 14px; }
+.sort-why > span { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
+.sort-why textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); resize: vertical; }
+.sort-why textarea:focus { outline: 2px solid var(--subject); outline-offset: 1px; }
+.sort-next { display: flex; justify-content: flex-end; margin-top: 10px; }
+.sort-yours, .sort-model { margin: 6px 0; }
+.sort-yours .label, .sort-model .label { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+.sort-model { color: var(--muted); }
+.sort-stretch { max-width: 760px; margin: 20px auto 0; border-top: 4px solid var(--subject); }
+.sort-stretch fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+.sort-stretch legend { font-weight: 600; margin-bottom: 6px; }
+.sort-pick { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+.sort-pick:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, var(--surface)); }
+.sort-pick input { margin-top: 4px; }
+@media print {
+  .sort-why textarea { border: 1px solid #999; min-height: 8em; }
+  .sort-stretch, .review-list .review { break-inside: avoid; }
+}
+@media print {
+  .sort-stretch .print-only { display: block; }
+  .sort-stretch .sort-why textarea { display: none; }
+  .sort-print-text { white-space: pre-wrap; border: 1px solid #999; border-radius: 6px; padding: 8px 10px; min-height: 6em; }
+  #stretchChosen { font-weight: 700; }
+}
+.sort-why textarea { font-weight: 400; }
+.sort-pick { font-weight: 400; }
+.sort-pick input { width: auto; flex: none; }
