@@ -14,33 +14,6 @@
         // Timed card sort games: [card text, index of the correct option, why]
         sorts: [
           {
-            id: "policy-or-procedure",
-            title: "Policy or Procedure?",
-            intro: "Does the card state WHAT the organisation commits to (policy), or describe HOW a task is done step by step (procedure)?",
-            options: ["Policy", "Procedure"],
-            seconds: 30,
-            cards: [
-              ["All employees have the right to work free from bullying and harassment.", 0, "States a commitment and a standard, not a method."],
-              ["A checklist HR completes on a new employee's first day.", 1, "An ordered set of steps HR follows."],
-              ["We are committed to reaching net zero carbon emissions by 2035.", 0, "A statement of intent and a standard."],
-              ["A 6-step process for raising a formal grievance.", 1, "Step by step: it tells staff how to raise a grievance."],
-              ["If you discover a fire: raise the alarm, leave by the nearest exit, go to assembly point B, and report to the fire marshal.", 1, "Ordered steps for what to do and when."],
-              ["The company will protect the personal data of its customers and staff in line with UK GDPR.", 0, "States what the organisation commits to and why (UK GDPR). Legal compliance."],
-              ["Staff may work from home for up to two days a week where their role allows.", 0, "Sets the rule and its limits, not the steps to apply it. A non-mandatory policy."],
-              ["To book annual leave: submit a request on the HR system at least two weeks ahead. Your manager approves or declines it within three working days.", 1, "The steps and timescales for booking leave."],
-              ["The charity will treat every volunteer with respect and give them the training and support they need.", 0, "A commitment by a not-for-profit organisation."],
-              ["Before lifting a load over 25 kg: assess the load, ask for help or use a trolley, bend your knees and keep the load close to your body.", 1, "Step-by-step safe lifting. It supports the health and safety policy."],
-              ["Dividends will be paid to shareholders twice a year, subject to board approval.", 0, "A PLC's dividend policy. It states the standard, not the method."],
-              ["If a customer complains: listen, apologise, record it on the complaints log, and pass it to a manager within 24 hours.", 1, "Ordered steps with a time limit."],
-              ["All staff are expected to dress smartly and wear their name badge when meeting customers.", 0, "A dress code: a non-mandatory rule stating the standard expected."],
-              ["To request a reasonable adjustment: complete the request form, meet your line manager within five working days, attend an Occupational Health assessment, then receive the decision in writing.", 1, "The steps that deliver the duty to make reasonable adjustments (Equality Act 2010). The equality and diversity policy sits behind it."],
-              ["We will not tolerate discrimination against anyone because of a protected characteristic.", 0, "A commitment (Equality Act 2010). Legal compliance and equality."],
-              ["If you suspect a data breach: tell the Data Protection Officer immediately and do not delete anything. The DPO reports it to the ICO within 72 hours if required.", 1, "Ordered steps with a deadline. It sits under the data protection policy."],
-              ["The council will respond to every Freedom of Information request within 20 working days.", 0, "Tricky one. It states a standard the council commits to. The steps for handling a request would be the procedure. A deadline alone does not make something a procedure."],
-              ["Every visitor must sign in at reception, wear a visitor badge and be accompanied at all times.", 1, "Tricky one. It reads like a rule, but it is the steps every visitor follows. The commitment behind it (keeping people safe) would be the security or safeguarding policy."]
-            ]
-          }
-          ,{
             id: "scenarios",
             title: "Policy, Procedure or Both?",
             intro: "Read the scenario. Does the organisation need a policy (what it commits to), a procedure (how a task is done), or both?",
