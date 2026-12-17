@@ -457,9 +457,12 @@ tr:last-child td { border-bottom: 0; }
 .sort-timer.is-low span { background: var(--bad); }
 .sort-card { min-height: 160px; display: flex; align-items: center; justify-content: center; text-align: center; border-top: 4px solid var(--subject); }
 .sort-card p { font-size: 1.3rem; line-height: 1.45; margin: 0; max-width: 34ch; }
-.sort-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.sort-choices { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: 12px; margin-top: 16px; }
+.sort-link { margin: 10px 0 6px; }
 .sort-btn { justify-content: center; font-size: 1.15rem; font-weight: 700; padding: 18px; }
 @media (max-width: 640px) {
   .sort-card p { font-size: 1.1rem; }
   .sort-btn { padding: 16px 10px; font-size: 1.05rem; }
+  .sort-choices.is-many { grid-template-columns: 1fr; gap: 8px; }
+  .sort-choices.is-many .sort-btn { padding: 12px; }
 }

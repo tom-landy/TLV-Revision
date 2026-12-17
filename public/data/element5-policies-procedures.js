@@ -40,6 +40,23 @@
               ["Every visitor must sign in at reception, wear a visitor badge and be accompanied at all times.", 1, "Tricky one. It reads like a rule, but it is the steps every visitor follows. The commitment behind it (keeping people safe) would be the security or safeguarding policy."]
             ]
           }
+          ,{
+            id: "scenarios",
+            title: "Policy, Procedure or Both?",
+            intro: "Read the scenario. Does the organisation need a policy (what it commits to), a procedure (how a task is done), or both?",
+            options: ["Policy", "Procedure", "Both"],
+            seconds: 30,
+            cards: [
+              ["A restaurant chain receives its first disability discrimination complaint.", 1, "A complaints or grievance procedure for responding to it, plus a check of the equality and diversity policy. Purpose: legal compliance (Equality Act 2010) and equality. Include a set time to respond and a named person who investigates. A complaint usually needs a procedure: how to respond."],
+              ["A sole trader takes on their first member of staff.", 2, "A health and safety policy, plus basic procedures such as accident reporting. Purpose: legal compliance (Health and Safety at Work Act 1974). A written H&S policy is legally required from five employees, but good practice from the first. Include who is responsible for health and safety and how accidents are reported."],
+              ["A charity receives a data subject access request.", 1, "A subject access request procedure, under the data protection policy. Purpose: legal compliance (UK GDPR). Include: respond within one month and verify the person's identity first."],
+              ["A school introduces a new safeguarding requirement.", 2, "Update the safeguarding policy and write the procedure for reporting a concern. Purpose: legal compliance. Include a named Designated Safeguarding Lead and the steps for reporting a concern. A new legal duty often needs both."],
+              ["A logistics firm lets office staff work from home for the first time.", 0, "A remote working policy first, setting who is eligible and the standards expected. A procedure for requesting it can follow. Purpose: consistent workflows and equality (the same rules for everyone). Include eligibility criteria and data security rules at home."],
+              ["A warehouse worker is injured lifting a heavy box, and there is no record of how the accident was handled.", 1, "An accident reporting procedure. Purpose: legal compliance (HASAWA, and RIDDOR for serious injuries) and formalisation. Include: record it in the accident book within 24 hours and review the cause."],
+              ["A social enterprise café starts taking card payments and collecting customers' email addresses for a loyalty scheme.", 2, "A data protection policy and a procedure for collecting and storing customer data. Purpose: legal compliance (UK GDPR). Include: customers give consent before joining the loyalty scheme, and the café does not store card details."],
+              ["A large retailer finds that each of its stores handles customer refunds differently.", 1, "A single refunds procedure for all stores. Purpose: consistent workflows and equality (every customer treated the same). Include the steps staff follow and what proof of purchase is needed."]
+            ]
+          }
         ],
         resources: [
           {

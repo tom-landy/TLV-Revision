@@ -425,9 +425,10 @@
         (cardInfo ? " · last time you knew " + cardInfo.known + " first time" : "") + "</p>" +
         '<a class="btn" href="#/cards/' + encodeURIComponent(t.id) + '">Study flashcards</a>';
     }
+    if ((t.sorts || []).length) html += '<h2 class="panel-h">Timed game' + (t.sorts.length > 1 ? "s" : "") + "</h2>";
     (t.sorts || []).forEach(function (g) {
       var gs = state.sorts[t.id + "/" + g.id];
-      html += '<h2 class="panel-h">Timed game</h2><p class="small"><strong>' + esc(g.title) + "</strong> " + g.cards.length + " cards, " + (g.seconds || 30) + " seconds each" +
+      html += '<p class="small sort-link"><strong>' + esc(g.title) + "</strong><br>" + g.cards.length + " cards, " + (g.seconds || 30) + " seconds each" +
         (gs ? " · best " + gs.best + "/" + gs.total : "") + "</p>" +
         '<a class="btn" href="#/sort/' + encodeURIComponent(t.id) + "/" + encodeURIComponent(g.id) + '">Play</a>';
     });
@@ -1513,7 +1514,7 @@
         '<span class="sort-clock" id="clock" aria-live="off">' + secs + "s</span></div>" +
         '<div class="sort-timer" aria-hidden="true"><span id="bar"></span></div>' +
         '<div class="card sort-card"><p>' + esc(c[0]) + "</p></div>" +
-        '<div class="sort-choices">' + g.options.map(function (o, i) {
+        '<div class="sort-choices' + (g.options.length > 2 ? " is-many" : "") + '" style="--n:' + g.options.length + '">' + g.options.map(function (o, i) {
           return '<button class="option sort-btn" data-i="' + i + '"><span class="key">' + (i + 1) + "</span>" + esc(o) + "</button>";
         }).join("") + "</div></section>";
       app.querySelectorAll(".sort-btn").forEach(function (b) {
